@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream | Migration Bridge</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #050810; --card: #0f141e; --accent: #00a8ff; --vj-green: #22c55e; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+        input { width: 100%; padding: 12px; background: #1a202c; border: 1px solid #2d3748; border-radius: 8px; color: white; font-size: 14px; box-sizing: border-box; }
+        button { padding: 12px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; width: 100%; margin-top: 15px; }
+        .btn-sync { background: var(--accent); color: white; }
+        .btn-save { background: var(--vj-green); color: white; display: none; }
+        .log-box { background: #000; padding: 15px; border-radius: 10px; font-family: monospace; font-size: 12px; color: #888; margin-top: 20px; border: 1px solid #1a202c; height: 150px; overflow-y: auto; }
+        .preview-area { display: flex; gap: 15px; margin-top: 20px; align-items: center; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 10px; display: none; }
+        .preview-area img { width: 80px; height: 120px; border-radius: 5px; object-fit: cover; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 style="text-align: center; color: var(--accent);">Universal Migration Bridge</h1>
+    <div class="card">
+        <h3>Step 1: Search Old Database</h3>
+        <p style="font-size: 12px; color: #888;">Type the exact title from fnh-fast-vip to pull its links and episodes.</p>
+        <input type="text" id="migrateTitle" placeholder="e.g. Deadpool & Wolverine">
+        <button class="btn-sync" onclick="startMigration()"><i class="fa-solid fa-arrows-rotate"></i> FETCH & ENRICH DATA</button>
+        
+        <div id="preview" class="preview-area">
+            <img id="prevPoster" src="">
+            <div>
+                <h4 id="prevTitle" style="margin: 0;"></h4>
+                <p id="prevInfo" style="font-size: 11px; color: var(--accent); margin: 5px 0;"></p>
+                <div id="assetStatus" style="font-size: 10px; color: #888;"></div>
+            </div>
+        </div>
+
+        <div id="log" class="log-box">> System initialized. Awaiting title...</div>
+        
+        <button id="saveBtn" class="btn-save" onclick="saveToNewDB()"><i class="fa-solid fa-cloud-arrow-up"></i> UPLOAD TO NEW PROJECT</button>
+    </div>
+</div>
+
+<script>
+    // NEW PROJECT (Destination)
+    const newConfig = { apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", authDomain: "leoxtream-46cdf.firebaseapp.com", projectId: "leoxtream-46cdf", appId: "1:198227069591:web:a86310e5dc58b845abf7d2" };
+    firebase.initializeApp(newConfig);
+    const db = firebase.firestore();
+
+    // OLD PROJECT (Source - from your google-services.json)
+    const oldConfig = { apiKey: "AIzaSyC0a_nsJBljqMQ1isWCK3vl4d5EQyEb_1c", authDomain: "fnh-fast-vip.firebaseapp.com", projectId: "fnh-fast-vip" };
+    const oldApp = firebase.initializeApp(oldConfig, "oldApp");
+    const oldDb = oldApp.firestore();
+
+    const TMDB_KEY = '0f753f44c20497f81f2652e3eaa291bb';
+    let currentData = null;
+
+    function addLog(msg) {
+        const log = document.getElementById('log');
+        log.innerHTML += `<br>> ${msg}`;
+        log.scrollTop = log.scrollHeight;
+    }
+
+    async function startMigration() {
+        const title = document.getElementById('migrateTitle').value.trim();
+        if(!title) return alert("Please enter a title.");
+        
+        addLog(`Searching Old Database for "${title}"...`);
+        
+        try {
+            const snap = await oldDb.collection("movies").where("title", "==", title).get();
+            if(snap.empty) {
+                addLog("NOT FOUND. Check spelling or try searching via Admin Panel.");
+                return;
+            }
+
+            const data = snap.docs[0].data();
+            addLog("FOUND! Fetching professional assets from TMDB...");
+            enrichData(data);
+        } catch(e) { addLog("Error: " + e.message); }
+    }
+
+    async function enrichData(oldData) {
+        const type = oldData.type === 'Movie' ? 'movie' : 'tv';
+        
+        try {
+            const res = await fetch(`https://api.themoviedb.org/3/search/${type}?api_key=${TMDB_KEY}&query=${encodeURIComponent(oldData.title)}`);
+            const search = await res.json();
+
+            if(search.results.length > 0) {
+                const id = search.results[0].id;
+                const detailsRes = await fetch(`https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_KEY}&append_to_response=credits,images&include_image_language=en,null`);
+                const details = await detailsRes.json();
+
+                // Merge Assets
+                const tmdbLogo = details.images.logos.length > 0 ? `https://image.tmdb.org/t/p/w500${details.images.logos[0].file_path}` : (oldData.logo || '');
+                const tmdbCast = details.credits.cast.slice(0, 10).map(c => ({
+                    name: c.name,
+                    img: c.profile_path ? `https://image.tmdb.org/t/p/w200${c.profile_path}` : 'https://via.placeholder.com/200x300'
+                }));
+
+                currentData = {
+                    ...oldData,
+                    logo: tmdbLogo,
+                    castList: tmdbCast,
+                    banner: `https://image.tmdb.org/t/p/original${details.backdrop_path || ''}`,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                addLog("Assets enriched: Transparent Logo and Cast List attached.");
+            } else {
+                addLog("TMDB search failed. Proceeding with original assets.");
+                currentData = { ...oldData, timestamp: firebase.firestore.FieldValue.serverTimestamp() };
+            }
+
+            showPreview();
+        } catch(e) { addLog("TMDB Error: " + e.message); }
+    }
+
+    function showPreview() {
+        document.getElementById('preview').style.display = 'flex';
+        document.getElementById('prevPoster').src = currentData.poster;
+        document.getElementById('prevTitle').innerText = currentData.title;
+        document.getElementById('prevInfo').innerText = `${currentData.type} | ${currentData.episodes ? currentData.episodes.length + ' Episodes' : 'Movie Link Found'}`;
+        document.getElementById('assetStatus').innerText = `Logo: ${currentData.logo ? 'Active' : 'Missing'} | Cast: ${currentData.castList.length}`;
+        document.getElementById('saveBtn').style.display = 'block';
+    }
+
+    async function saveToNewDB() {
+        if(!currentData) return;
+        addLog("Uploading to New Project...");
+        try {
+            await db.collection("movies").add(currentData);
+            addLog("SUCCESS! Content is now live in your new project.");
+            alert("Migration Successful!");
+            location.reload();
+        } catch(e) { addLog("Upload Error: " + e.message); }
+    }
+</script>
+</body>
+</html>

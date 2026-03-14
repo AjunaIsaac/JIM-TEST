@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream | Master Admin</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #050810; --card: #0f141e; --accent: #00a8ff; --vj-green: #22c55e; --danger: #e74c3c; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+        .type-selector { display: flex; gap: 10px; margin-bottom: 15px; }
+        .type-btn { flex: 1; padding: 10px; background: #1a202c; border: 2px solid #2d3748; color: #888; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; }
+        .type-btn.active { border-color: var(--accent); color: white; background: rgba(0, 168, 255, 0.1); }
+        input, select, textarea { width: 100%; padding: 12px; background: #1a202c; border: 1px solid #2d3748; border-radius: 8px; color: white; font-size: 14px; box-sizing: border-box; margin-top: 5px; }
+        #searchResults, #oldDbResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px; max-height: 400px; overflow-y: auto; background: #000; padding: 15px; border-radius: 10px; display: none; border: 1px solid var(--accent); }
+        .res-item { cursor: pointer; text-align: center; background: #161b26; padding: 5px; border-radius: 5px; }
+        .res-item img { width: 100%; border-radius: 5px; height: 160px; object-fit: cover; }
+        .grid-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; background: #161b26; padding: 15px; border-radius: 10px; margin-top: 10px; }
+        .cat-item { font-size: 11px; display: flex; align-items: center; gap: 5px; }
+        button { padding: 12px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; }
+        .btn-primary { background: var(--accent); color: white; font-size: 16px; }
+        .ep-box { background: #050810; padding: 10px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #2d3748; }
+        .nav-btn { background: #1a202c; color: var(--accent); border: 1px solid var(--accent); margin-bottom: 20px; width: auto; display: inline-block; padding: 10px 20px; text-decoration: none; border-radius: 8px; }
+        #authScreen { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: flex; align-items: center; justify-content: center; }
+        .auth-card { background: var(--card); padding: 30px; border-radius: 20px; border: 1px solid var(--accent); width: 320px; text-align: center; }
+        
+        .req-card { background: #161b26; padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid var(--accent); display: flex; justify-content: space-between; align-items: center; }
+        .req-info h4 { margin: 0; color: var(--accent); }
+        .req-info p { margin: 5px 0 0; font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+<div id="authScreen">
+    <div class="auth-card">
+        <h2 style="color: var(--accent);">LeoXtream Access</h2>
+        <input type="text" id="adminUser" placeholder="Username">
+        <input type="password" id="adminPass" placeholder="Password">
+        <button class="btn-primary" onclick="handleLogin()">ENTER PANEL</button>
+        <p id="authMsg" style="color: var(--danger); font-size: 12px; margin-top: 15px;"></p>
+    </div>
+</div>
+<div class="container" id="mainContent" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <h1 style="color: var(--accent);">LeoXtream Admin <span id="roleLabel"></span></h1>
+        <div style="display: flex; gap: 10px;">
+            <a href="second.html" class="nav-btn" style="background: #9b59b6; color: white;">SERVER 2</a>
+            <a href="reseller_mgt.html" id="mgtLink" class="nav-btn" style="display:none; background:#e67e22; color:white;">RESELLERS</a>
+            <a href="database_list.html" id="libraryLink" class="nav-btn" style="background:#22c55e; color:white;">LIBRARY</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="color: #f1c40f;"><i class="fa-solid fa-envelope-open-text"></i> User Movie Requests</h3>
+        <div id="requestList">Loading requests...</div>
+    </div>
+
+    <div class="card">
+        <h3>1. Search Content</h3>
+        <div class="type-selector"><div class="type-btn active" id="typeMovie" onclick="setType('movie')">MOVIE</div><div class="type-btn" id="typeSeries" onclick="setType('tv')">SERIES</div></div>
+        <div style="display:flex; gap:10px;"><input type="text" id="tmdbInput" placeholder="TMDB..."><button onclick="searchTMDB()" style="width:80px; margin-top:5px; background:#34495e; color:white;">TMDB</button></div>
+        <div id="searchResults"></div>
+        <div style="display:flex; gap:10px; margin-top:10px;"><input type="text" id="oldDbInput" placeholder="Old DB..."><button onclick="searchOldDb()" style="width:80px; margin-top:5px; background:#22c55e; color:white;">OLD DB</button></div>
+        <div id="oldDbResults"></div>
+        <hr style="border:0.5px solid #2d3748; margin:20px 0;">
+        <h3>2. Details</h3>
+        <input type="hidden" id="editId">
+        <label>Title</label><input type="text" id="title">
+        <label>Overview</label><textarea id="overview" rows="3"></textarea>
+        <label>Cast</label><input type="text" id="cast">
+        <div style="display:flex; gap:10px;"><div style="flex:1;"><label>VJ Name</label><input type="text" id="vj"></div><div style="flex:1;"><label>Featured</label><br><input type="checkbox" id="isFeatured" style="width:auto;"> Show Banner</div></div>
+        <label>Logo URL</label><input type="text" id="logo">
+        <label>Trailer URL</label><input type="text" id="trailer">
+        <label>Poster URL</label><input type="text" id="poster">
+        <label>Banner URL</label><input type="text" id="banner">
+        <div id="movieLinkDiv"><label>Movie Link</label><input type="text" id="movieLink"></div>
+        <div id="seriesDiv" style="display:none;"><label>Episodes</label><div id="epList"></div></div>
+        <label style="margin-top:15px; display:block;">Categories</label><div class="grid-cats" id="catGrid"></div>
+        <button class="btn-primary" onclick="saveData()">SAVE CONTENT</button>
+    </div>
+</div>
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", 
+        authDomain: "leoxtream-46cdf.firebaseapp.com", 
+        projectId: "leoxtream-46cdf", 
+        appId: "1:198227069591:web:a86310e5dc58b845abf7d2",
+        databaseURL: "https://fnh-fast-vip-default-rtdb.firebaseio.com"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore(), rtdb = firebase.database();
+    const TMDB_KEY = '0f753f44c20497f81f2652e3eaa291bb';
+    let searchType = 'movie', currentCastList = [];
+
+    const getDeviceId = () => navigator.userAgent + (screen.height * screen.width);
+
+    window.onload = function() {
+        const sessionUser = sessionStorage.getItem('adminLoggedIn');
+        const sessionRole = sessionStorage.getItem('adminRole');
+        if(sessionUser) {
+            showPanel(sessionRole === 'master', sessionUser);
+        }
+    };
+
+    function handleLogin() {
+        const u = document.getElementById('adminUser').value, p = document.getElementById('adminPass').value;
+        const deviceId = getDeviceId();
+        
+        if(u === "LeoMaster" && p === "778899") { 
+            sessionStorage.setItem('adminLoggedIn', u);
+            sessionStorage.setItem('adminRole', 'master');
+            showPanel(true, u); 
+            return; 
+        }
+
+        rtdb.ref('Admins').once('value', snap => {
+            let userKey = null, userData = null;
+            snap.forEach(c => { if(c.val().user === u && c.val().pass === p) { userKey = c.key; userData = c.val(); } });
+
+            if(userKey) {
+                if(!userData.deviceId || userData.deviceId === deviceId) {
+                    rtdb.ref('Admins/' + userKey).update({ deviceId: deviceId });
+                    sessionStorage.setItem('adminLoggedIn', u);
+                    sessionStorage.setItem('adminRole', 'reseller');
+                    showPanel(false, u);
+                } else {
+                    alert("Access Denied: Account already logged in on another device.");
+                }
+            } else {
+                alert("Invalid Credentials");
+            }
+        });
+    }
+
+    function showPanel(isOwner, username) {
+        document.getElementById('authScreen').style.display = 'none';
+        document.getElementById('mainContent').style.display = 'block';
+        if(isOwner) document.getElementById('mgtLink').style.display = 'inline-block';
+        document.getElementById('roleLabel').innerText = isOwner ? "(Master)" : "(Reseller)";
+
+        const restrictedUsers = ["Pearlpix", "Ashiraf"];
+        if(restrictedUsers.includes(username)) {
+            document.getElementById('libraryLink').style.display = 'none';
+        }
+        loadRequests();
+    }
+
+    function loadRequests() {
+        db.collection("requests").orderBy("timestamp", "desc").limit(10).onSnapshot(snap => {
+            const container = document.getElementById('requestList');
+            if(snap.empty) { container.innerHTML = "No pending requests."; return; }
+            container.innerHTML = '';
+            snap.forEach(doc => {
+                const r = doc.data();
+                container.innerHTML += `
+                    <div class="req-card">
+                        <div class="req-info">
+                            <h4>${r.movieTitle}</h4>
+                            <p>Requested by: ${r.userName || 'Anonymous'}</p>
+                        </div>
+                        <button onclick="deleteRequest('${doc.id}')" style="width:auto; margin:0; background:var(--danger); padding:5px 10px; font-size:12px;">CLEAR</button>
+                    </div>`;
+            });
+        });
+    }
+
+    async function deleteRequest(id) {
+        if(confirm("Mark this request as completed/cleared?")) {
+            await db.collection("requests").doc(id).delete();
+        }
+    }
+
+    const categories = ["Newly Added", "Top Rated", "Action", "Adventure", "Animations", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Romance", "Sci-Fi", "TV Show", "Thriller"];
+    categories.forEach(c => { document.getElementById('catGrid').innerHTML += `<div class="cat-item"><input type="checkbox" class="genre-check" value="${c}"> ${c}</div>`; });
+
+    function setType(t) { 
+        searchType = t; 
+        document.getElementById('typeMovie').classList.toggle('active', t === 'movie'); 
+        document.getElementById('seriesDiv').style.display = t === 'tv' ? 'block' : 'none';
+        document.getElementById('movieLinkDiv').style.display = t === 'movie' ? 'block' : 'none';
+    }
+
+    async function searchTMDB() {
+        const q = document.getElementById('tmdbInput').value;
+        const res = await fetch(`https://api.themoviedb.org/3/search/${searchType}?api_key=${TMDB_KEY}&query=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const div = document.getElementById('searchResults'); div.innerHTML = ''; div.style.display = 'grid';
+        data.results.forEach(m => {
+            const item = document.createElement('div'); item.className = 'res-item';
+            item.innerHTML = `<img src="https://image.tmdb.org/t/p/w200${m.poster_path}"><div>${m.title || m.name}</div>`;
+            item.onclick = () => selectItem(m.id, m);
+            div.appendChild(item);
+        });
+    }
+
+    async function selectItem(id, m) {
+        const res = await fetch(`https://api.themoviedb.org/3/${searchType}/${id}?api_key=${TMDB_KEY}&append_to_response=images,videos,credits`);
+        const d = await res.json();
+        document.getElementById('title').value = d.title || d.name || "";
+        document.getElementById('overview').value = d.overview || "";
+        document.getElementById('poster').value = d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : "";
+        document.getElementById('banner').value = d.backdrop_path ? `https://image.tmdb.org/t/p/original${d.backdrop_path}` : "";
+        document.getElementById('cast').value = d.credits?.cast?.slice(0, 5).map(c => c.name).join(', ') || "";
+        const trailer = d.videos?.results?.find(v => v.type === 'Trailer');
+        if(trailer) document.getElementById('trailer').value = `https://www.youtube.com/embed/${trailer.key}`;
+        document.getElementById('searchResults').style.display = 'none';
+    }
+
+    async function searchOldDb() {
+        const query = document.getElementById('oldDbInput').value.toLowerCase();
+        try {
+            const response = await fetch('old_db.html');
+            const text = await response.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(text, 'text/html');
+            const movies = doc.querySelectorAll('.item');
+            const resultsDiv = document.getElementById('oldDbResults');
+            resultsDiv.innerHTML = '';
+            resultsDiv.style.display = 'grid';
+
+            movies.forEach(movie => {
+                const title = movie.getAttribute('data-title');
+                const vj = movie.getAttribute('data-vj');
+
+                if(title.includes(query) || vj.includes(query)) {
+                    const btn = movie.querySelector('button');
+                    const rawData = decodeURIComponent(btn.getAttribute('onclick').match(/'([^']+)'/)[1]);
+                    const d = JSON.parse(rawData);
+
+                    const item = document.createElement('div');
+                    item.className = 'res-item';
+                    item.innerHTML = `<img src="${d.Poster || d.poster || ''}"><div>${d.Title || d.title}</div>`;
+                    item.onclick = () => {
+                        document.getElementById('title').value = d.Title || d.title || '';
+                        document.getElementById('poster').value = d.Poster || d.poster || '';
+                        document.getElementById('movieLink').value = d.Link || d.link || '';
+                        document.getElementById('overview').value = d.Description || d.description || '';
+                        document.getElementById('vj').value = d.Genres || d.genres || d.Genre || '';
+                        document.getElementById('banner').value = d.Banner || d.banner || '';
+                        document.getElementById('oldDbResults').style.display = 'none';
+                    };
+                    resultsDiv.appendChild(item);
+                }
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    async function saveData() {
+        const title = document.getElementById('title').value;
+        const vjName = document.getElementById('vj').value;
+
+        const check = await db.collection("movies").where("title", "==", title).where("vj", "==", vjName).get();
+        
+        if (!check.empty) {
+            alert("Refused: " + title + " by " + vjName + " is already added. Add '(Part 1)' or change the title to continue.");
+            return;
+        }
+
+        const p = {
+            title: title,
+            vj: vjName,
+            link: document.getElementById('movieLink').value,
+            type: searchType === 'movie' ? 'Movie' : 'Series', 
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        await db.collection("movies").add(p);
+        alert("Saved!"); location.reload();
+    }
+</script>
+</body>
+</html>

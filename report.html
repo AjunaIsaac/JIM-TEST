@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report a Problem | Movie Xtream</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #020617; --accent: #00a8ff; --glass: rgba(15, 23, 42, 0.8); --border: rgba(0, 168, 255, 0.3); --card: #1e293b; }
+        body { background: var(--bg); margin: 0; font-family: 'Segoe UI', sans-serif; color: white; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+        
+        .background-blob { position: absolute; width: 300px; height: 300px; background: var(--accent); filter: blur(120px); border-radius: 50%; z-index: -1; opacity: 0.2; animation: move 10s infinite alternate; }
+        @keyframes move { from { transform: translate(-50%, -50%); } to { transform: translate(50%, 50%); } }
+
+        .report-container { width: 90%; max-width: 400px; background: var(--glass); backdrop-filter: blur(20px); padding: 30px; border-radius: 24px; border: 1px solid var(--border); box-shadow: 0 20px 40px rgba(0,0,0,0.4); position: relative; }
+        .back-btn { position: absolute; top: 20px; left: 20px; color: white; text-decoration: none; font-size: 18px; opacity: 0.7; transition: 0.3s; }
+        .back-btn:hover { opacity: 1; color: var(--accent); }
+
+        h2 { text-align: center; font-weight: 800; margin-bottom: 10px; text-shadow: 0 0 10px rgba(0, 168, 255, 0.5); }
+        p { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 25px; }
+
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; font-size: 12px; font-weight: bold; color: var(--accent); margin-bottom: 8px; text-transform: uppercase; }
+        .input-group select, .input-group textarea { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 12px; color: white; outline: none; box-sizing: border-box; font-family: inherit; transition: 0.3s; }
+        .input-group select:focus, .input-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(0, 168, 255, 0.2); }
+        
+        .submit-btn { width: 100%; background: var(--accent); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; transition: 0.3s; box-shadow: 0 0 20px rgba(0, 168, 255, 0.3); }
+        .submit-btn:active { transform: scale(0.98); }
+        .submit-btn:disabled { background: #334155; opacity: 0.6; cursor: not-allowed; }
+
+        #status-msg { margin-top: 15px; text-align: center; font-size: 13px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="background-blob"></div>
+    
+    <div class="report-container">
+        <a href="index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2>Report Issue</h2>
+        <p>Something not working? Let us know.</p>
+
+        <form id="reportForm">
+            <div class="input-group">
+                <label>Issue Category</label>
+                <select id="issueType" required>
+                    <option value="Video Playback">Video Playback Issue</option>
+                    <option value="Broken Link">Broken Download/Stream Link</option>
+                    <option value="Translation">Translation/Subtitle Error</option>
+                    <option value="App Bug">App Interface Bug</option>
+                    <option value="Request">Movie/Series Request</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Description</label>
+                <textarea id="description" rows="5" placeholder="Tell us more about the problem..." required></textarea>
+            </div>
+
+            <button type="submit" id="submitBtn" class="submit-btn">SUBMIT REPORT</button>
+            <div id="status-msg"></div>
+        </form>
+    </div>
+
+    <script>
+        const firebaseConfig = { 
+            apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", 
+            authDomain: "leoxtream-46cdf.firebaseapp.com", 
+            projectId: "leoxtream-46cdf", 
+            appId: "1:198227069591:web:a86310e5dc58b845abf7d2"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        document.getElementById('reportForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const msg = document.getElementById('status-msg');
+            const user = firebase.auth().currentUser;
+
+            if (!user) {
+                alert("Please log in to submit a report.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "SENDING...";
+
+            try {
+                await db.collection("reports").add({
+                    userId: user.uid,
+                    email: user.email,
+                    type: document.getElementById('issueType').value,
+                    description: document.getElementById('description').value,
+                    status: "Pending",
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                msg.style.display = "block";
+                msg.style.color = "#22c55e";
+                msg.innerText = "Report submitted successfully! We'll look into it.";
+                document.getElementById('reportForm').reset();
+                
+                setTimeout(() => { window.location.href = 'index.html'; }, 3000);
+
+            } catch (error) {
+                msg.style.display = "block";
+                msg.style.color = "#ef4444";
+                msg.innerText = "Error: " + error.message;
+                btn.disabled = false;
+                btn.innerText = "SUBMIT REPORT";
+            }
+        });
+    </script>
+</body>
+</html>
+

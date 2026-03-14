@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream Premium</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        :root { --bg: #020617; --accent: #00a8ff; }
+        body { background: var(--bg); color: white; font-family: sans-serif; display: flex; justify-content: center; padding: 40px; }
+        .pay-card { background: #1e293b; padding: 30px; border-radius: 20px; width: 100%; max-width: 400px; border: 1px solid var(--accent); }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: none; }
+        .btn { background: var(--accent); color: white; padding: 15px; border: none; width: 100%; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .status-msg { margin-top: 15px; font-size: 14px; color: #f1c40f; }
+    </style>
+</head>
+<body>
+    <div class="pay-card">
+        <h2>💎 Go Premium</h2>
+        <p>Access all translated movies for 30 days.</p>
+        <h1 style="color:var(--accent)">5,000 UGX</h1>
+        
+        <label>Enter MTN or Airtel Number</label>
+        <input type="number" id="phone" placeholder="07XXXXXXXX">
+        
+        <button class="btn" id="payBtn" onclick="initiateWirePayment()">PAY NOW</button>
+        <div id="status" class="status-msg"></div>
+    </div>
+
+    <script>
+        // Use your existing config from admin.html
+        const firebaseConfig = { 
+            apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", 
+            projectId: "leoxtream-46cdf",
+            // ... add the rest
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        async function initiateWirePayment() {
+            const phone = document.getElementById('phone').value;
+            const statusDiv = document.getElementById('status');
+            const userEmail = localStorage.getItem('userEmail'); // Assumes user is logged in
+            
+            if(!phone) return alert("Enter phone number");
+
+            statusDiv.innerText = "Sending prompt to your phone...";
+            
+            try {
+                const response = await fetch('https://wire-api.makylegacy.com/api/v1/send-money', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        phone: phone,
+                        amount: 5000,
+                        narrative: "LeoXtream Premium Subscription",
+                        device_id: "Leo-App-001" // Your ID
+                    })
+                });
+
+                const result = await response.json();
+
+                if(result.status === "success") {
+                    statusDiv.innerText = "Please enter your PIN on your phone...";
+                    // Start polling to check if they actually paid
+                    checkTransactionStatus(result.reference);
+                } else {
+                    statusDiv.innerText = "Error: " + result.message;
+                }
+            } catch (err) {
+                statusDiv.innerText = "Connection failed.";
+            }
+        }
+
+        async function checkTransactionStatus(ref) {
+            // Polling every 5 seconds to verify payment
+            const interval = setInterval(async () => {
+                const check = await fetch(`https://wire-api.makylegacy.com/api/v1/check-status/${ref}`);
+                const data = await check.json();
+
+                if(data.status === "completed") {
+                    clearInterval(interval);
+                    // SUCCESS - UPDATE FIREBASE
+                    const username = localStorage.getItem('username');
+                    await db.collection("usernames").doc(username).update({
+                        isPremium: true,
+                        expiryDate: Date.now() + (30 * 24 * 60 * 60 * 1000)
+                    });
+                    alert("Welcome to Premium! Content Unlocked.");
+                    window.location.href = "index.html";
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome | Movie Xtream</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { 
+            --accent: #00a8ff; 
+            --glass: rgba(255, 255, 255, 0.03); 
+            --border: rgba(255, 255, 255, 0.12);
+            --glow: rgba(0, 168, 255, 0.5);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            background: #020617; 
+            height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            overflow: hidden; 
+            color: white; 
+        }
+
+        /* Animated Mesh Background */
+        .bg-mesh {
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(at 0% 0%, rgba(0, 168, 255, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 168, 255, 0.1) 0px, transparent 50%);
+            z-index: -2;
+        }
+
+        .bg-poster { 
+            position: fixed; 
+            inset: 0; 
+            background: url('https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=2070&auto=format&fit=crop') no-repeat center center/cover; 
+            filter: brightness(0.3) saturate(1.2); 
+            z-index: -1; 
+            transform: scale(1.1);
+            animation: zoomEffect 20s infinite alternate;
+        }
+
+        @keyframes zoomEffect {
+            from { transform: scale(1); }
+            to { transform: scale(1.15); }
+        }
+
+        .welcome-card { 
+            width: 90%; 
+            max-width: 420px; 
+            padding: 50px 30px; 
+            background: var(--glass); 
+            backdrop-filter: blur(40px) saturate(180%); 
+            -webkit-backdrop-filter: blur(40px) saturate(180%); 
+            border: 1px solid var(--border); 
+            border-radius: 40px; 
+            text-align: center; 
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6); 
+            animation: slideUp 1.2s cubic-bezier(0.19, 1, 0.22, 1);
+            position: relative;
+        }
+
+        /* Glow effect behind the card */
+        .welcome-card::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(45deg, transparent, var(--border), transparent);
+            z-index: -1;
+            border-radius: 40px;
+        }
+
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(50px) scale(0.9); } 
+            to { opacity: 1; transform: translateY(0) scale(1); } 
+        }
+
+        .icon-box { 
+            width: 90px; 
+            height: 90px; 
+            background: linear-gradient(135deg, var(--accent), #0066ff); 
+            margin: 0 auto 30px; 
+            border-radius: 24px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 40px; 
+            box-shadow: 0 15px 35px var(--glow);
+            transform: rotate(-10deg);
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: rotate(-10deg) translateY(0); }
+            50% { transform: rotate(-5deg) translateY(-10px); }
+        }
+
+        h1 { 
+            font-size: 32px; 
+            font-weight: 900; 
+            margin-bottom: 15px; 
+            letter-spacing: -0.5px;
+            background: linear-gradient(to bottom, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p { 
+            font-size: 16px; 
+            color: #94a3b8; 
+            line-height: 1.7; 
+            margin-bottom: 40px; 
+            padding: 0 10px;
+        }
+
+        .start-btn { 
+            width: 100%; 
+            padding: 20px; 
+            background: #fff; 
+            color: #020617; 
+            border: none; 
+            border-radius: 20px; 
+            font-size: 17px; 
+            font-weight: 800; 
+            cursor: pointer; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 12px; 
+            text-decoration: none;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(255,255,255,0.2);
+        }
+
+        .start-btn:active { transform: scale(0.98); }
+
+        /* Floating AI Circle Support Indicator */
+        .ai-pulse {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <div class="bg-poster"></div>
+
+    <div class="welcome-card">
+        <div class="ai-pulse"></div>
+        <div class="icon-box"><i class="fa-solid fa-clapperboard"></i></div>
+        <h1>X-TREAM CINEMA</h1>
+        <p>Step into the next generation of streaming. High-fidelity visuals, AI-powered suggestions, and infinite entertainment await.</p>
+        <button class="start-btn" onclick="finishWelcome()">
+            LAUNCH EXPERIENCE <i class="fa-solid fa-bolt-lightning"></i>
+        </button>
+    </div>
+
+<script>
+    // 1. Immediate Redirect if already seen
+    if (localStorage.getItem('welcomeShown') === 'true') {
+        window.location.href = 'index.html';
+    }
+
+    function finishWelcome() {
+        // Create a ripple/flash effect for the button
+        const btn = document.querySelector('.start-btn');
+        btn.style.background = '#00a8ff';
+        btn.style.color = '#fff';
+        btn.innerHTML = 'INITIALIZING...';
+
+        // 2. Mark as shown and go to index
+        localStorage.setItem('welcomeShown', 'true');
+        
+        setTimeout(() => {
+            window.location.href = 'index.html';
+        }, 800);
+    }
+</script>
+</body>
+</html>

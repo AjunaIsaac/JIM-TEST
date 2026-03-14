@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Requests | LeoXtream</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        :root { --bg: #050810; --card: #0f141e; --accent: #00a8ff; --danger: #e74c3c; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; }
+        .req-item { background: #161b26; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #f1c40f; }
+        button { background: var(--danger); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" style="color: var(--accent); display: block; margin-bottom: 20px;">BACK</a>
+        <div class="card">
+            <h3 style="color: #f1c40f;">Pending Requests</h3>
+            <div id="requestList">Loading...</div>
+        </div>
+    </div>
+    <script>
+        const firebaseConfig = { 
+            apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", 
+            authDomain: "leoxtream-46cdf.firebaseapp.com", 
+            projectId: "leoxtream-46cdf", 
+            appId: "1:198227069591:web:a86310e5dc58b845abf7d2"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        function loadRequests() {
+            db.collection("requests").orderBy("timestamp", "desc").onSnapshot(snap => {
+                const list = document.getElementById('requestList');
+                list.innerHTML = '';
+                snap.forEach(doc => {
+                    const r = doc.data();
+                    list.innerHTML += `<div class="req-item">
+                        <div><b>${r.movieTitle}</b><br><small>User: ${r.userName || 'Unknown'}</small></div>
+                        <button onclick="deleteRequest('${doc.id}')">DONE</button>
+                    </div>`;
+                });
+            });
+        }
+        async function deleteRequest(id) { if(confirm("Clear request?")) await db.collection("requests").doc(id).delete(); }
+        loadRequests();
+    </script>
+</body>
+</html>

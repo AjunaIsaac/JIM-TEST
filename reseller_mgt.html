@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream | Reseller Management</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #050810; --card: #0f141e; --accent: #e67e22; --danger: #e74c3c; --vj-green: #22c55e; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 700px; margin: 0 auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+        input { width: 100%; padding: 12px; background: #1a202c; border: 1px solid #2d3748; border-radius: 8px; color: white; font-size: 14px; box-sizing: border-box; margin-top: 10px; }
+        button { padding: 12px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; }
+        .btn-add { background: var(--accent); color: white; }
+        .btn-back { background: #34495e; color: white; width: auto; margin-bottom: 20px; }
+        .res-item { display: flex; flex-direction: column; background: #161b26; padding: 15px; border-radius: 10px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.05); position: relative; }
+        .res-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2d3748; padding-bottom: 10px; margin-bottom: 10px; }
+        .res-info b { color: var(--vj-green); font-size: 18px; }
+        .res-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; color: #aaa; }
+        .status-badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .status-online { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid #22c55e; }
+        .status-offline { background: rgba(231, 76, 60, 0.2); color: #e74c3c; border: 1px solid #e74c3c; }
+        .device-box { grid-column: span 2; background: #050810; padding: 8px; border-radius: 5px; color: #888; word-break: break-all; margin-top: 5px; border: 1px dashed #34495e; }
+        .btn-remove { background: var(--danger); font-size: 11px; padding: 8px; width: 80px; margin-top: 10px; align-self: flex-end; }
+        #masterAuth { position: fixed; inset: 0; background: var(--bg); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="masterAuth">
+    <div class="card" style="width: 100%; max-width: 400px; text-align: center;">
+        <h2 style="color: var(--accent);">Owner Security</h2>
+        <p style="font-size: 13px; color: #888;">Enter Master Password to manage resellers</p>
+        <input type="password" id="mPass" placeholder="Master Password">
+        <button class="btn-add" onclick="verifyMaster()">ACCESS PANEL</button>
+    </div>
+</div>
+<div class="container">
+    <button class="btn-back" onclick="location.href='admin.html'"><i class="fas fa-arrow-left"></i> BACK TO ADMIN</button>
+    
+    <div class="card">
+        <h3 style="color: var(--accent); margin: 0;">Create New Reseller</h3>
+        <input type="text" id="newResUser" placeholder="New Username">
+        <input type="text" id="newResPass" placeholder="New Password">
+        <button class="btn-add" onclick="addReseller()">ADD SUB-ADMIN</button>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom: 15px;">Active Resellers Detailed Info</h3>
+        <div id="resellerList">Loading details...</div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", 
+        authDomain: "leoxtream-46cdf.firebaseapp.com", 
+        projectId: "leoxtream-46cdf", 
+        appId: "1:198227069591:web:a86310e5dc58b845abf7d2",
+        databaseURL: "https://fnh-fast-vip-default-rtdb.firebaseio.com"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const rtdb = firebase.database();
+
+    const MASTER_PASS = "778899";
+
+    function verifyMaster() {
+        const pass = document.getElementById('mPass').value;
+        if(pass === MASTER_PASS) {
+            document.getElementById('masterAuth').style.display = 'none';
+            loadResellers();
+        } else {
+            alert("Wrong Master Password!");
+        }
+    }
+
+    function addReseller() {
+        const u = document.getElementById('newResUser').value;
+        const p = document.getElementById('newResPass').value;
+        if(u && p) {
+            rtdb.ref('Admins').push({ 
+                user: u, 
+                pass: p,
+                status: "offline",
+                lastLogin: "Never",
+                deviceId: "No Device Linked"
+            });
+            document.getElementById('newResUser').value = '';
+            document.getElementById('newResPass').value = '';
+            alert("Reseller Access Created!");
+        } else {
+            alert("Fill all fields");
+        }
+    }
+
+    function loadResellers() {
+        const list = document.getElementById('resellerList');
+        rtdb.ref('Admins').on('value', snap => {
+            list.innerHTML = '';
+            if(!snap.exists()) { list.innerHTML = "No resellers found."; return; }
+            
+            snap.forEach(child => {
+                const data = child.val();
+                const statusClass = data.status === "online" ? "status-online" : "status-offline";
+                const loginTime = data.lastLogin || "Never";
+                const device = data.deviceId || "None";
+
+                list.innerHTML += `
+                    <div class="res-item">
+                        <div class="res-header">
+                            <div class="res-info">
+                                <b>${data.user}</b>
+                            </div>
+                            <span class="status-badge ${statusClass}">${data.status || 'offline'}</span>
+                        </div>
+                        <div class="res-details">
+                            <span><i class="fas fa-lock"></i> Password: ${data.pass}</span>
+                            <span><i class="fas fa-clock"></i> Last Active: ${loginTime}</span>
+                            <div class="device-box">
+                                <i class="fas fa-mobile-alt"></i> Device ID: ${device}
+                            </div>
+                        </div>
+                        <button class="btn-remove" onclick="removeReseller('${child.key}')">REMOVE</button>
+                    </div>`;
+            });
+        });
+    }
+
+    function removeReseller(key) {
+        if(confirm("Are you sure you want to delete this reseller? They will lose access immediately.")) {
+            rtdb.ref('Admins').child(key).remove();
+        }
+    }
+</script>
+</body>
+</html>

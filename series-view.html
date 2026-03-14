@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream | Details</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: #050810; color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding-bottom: 50px; }
+        .hero { height: 50vh; background-size: cover; background-position: center; position: relative; }
+        .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #050810 10%, transparent 100%); }
+        .main-content { padding: 20px; position: relative; z-index: 2; margin-top: -80px; }
+        .vj-badge { background: #00a8ff; padding: 5px 12px; border-radius: 4px; font-weight: bold; font-size: 12px; display: inline-block; margin-bottom: 10px; }
+        .section-title { font-size: 18px; color: #00a8ff; margin: 25px 0 15px 0; font-weight: bold; text-transform: uppercase; }
+        .h-scroll { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+        .h-scroll::-webkit-scrollbar { display: none; }
+        .cast-card { min-width: 90px; text-align: center; }
+        .cast-card img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 2px solid #161b26; }
+        .cast-name { font-size: 11px; margin-top: 5px; color: #ccc; }
+        .ep-poster-card { min-width: 220px; position: relative; border-radius: 10px; overflow: hidden; background: #161b26; cursor: pointer; }
+        .ep-poster-card img { width: 100%; height: 125px; object-fit: cover; opacity: 0.8; }
+        .ep-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 10px; background: linear-gradient(transparent, rgba(0,0,0,0.9)); }
+        .ep-number { font-size: 10px; color: #00a8ff; font-weight: bold; }
+        .ep-title { font-size: 13px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .play-btn-small { position: absolute; top: 40%; left: 45%; font-size: 24px; color: rgba(255,255,255,0.8); }
+        .related-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .related-grid img { width: 100%; border-radius: 8px; aspect-ratio: 2/3; object-fit: cover; background: #161b26; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="detailsPage"></div>
+
+<script>
+    const firebaseConfig = { apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", authDomain: "leoxtream-46cdf.firebaseapp.com", projectId: "leoxtream-46cdf", appId: "1:198227069591:web:a86310e5dc58b845abf7d2" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const TMDB_KEY = '0f753f44c20497f81f2652e3eaa291bb';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const docId = urlParams.get('id');
+
+    if(docId) {
+        db.collection("movies").doc(docId).onSnapshot(async (doc) => {
+            if(!doc.exists) return;
+            const data = doc.data();
+            
+            // Logic to check if it's a TV Show
+            const isTV = data.categories.includes("TV Show");
+
+            document.getElementById('detailsPage').innerHTML = `
+                <div class="hero" style="background-image:url('${data.banner || data.poster}')"></div>
+                <div class="main-content">
+                    <span class="vj-badge">${data.vj}</span>
+                    <h1 style="margin: 0 0 10px 0;">${data.title}</h1>
+                    
+                    <div class="section-title">Overview</div>
+                    <p style="font-size: 14px; line-height: 1.6; color: #bdc3c7; margin-bottom:20px;">${data.overview || 'No overview available.'}</p>
+
+                    <div class="section-title">Top Cast</div>
+                    <div class="h-scroll" id="castList">Fetching cast from TMDB...</div>
+
+                    ${isTV ? `
+                        <div class="section-title">Episodes</div>
+                        <div class="h-scroll" id="episodeList">Loading episode visuals...</div>
+                    ` : `
+                        <button onclick="window.location.href='player.html?link=${encodeURIComponent(data.movieLink)}'" style="width:100%; padding:15px; background:#22c55e; border:none; border-radius:8px; color:white; font-weight:800; font-size:16px; margin-top:20px;">
+                            <i class="fa-solid fa-play"></i> WATCH NOW
+                        </button>
+                    `}
+
+                    <div class="section-title">You May Also Like</div>
+                    <div id="relatedGrid" class="related-grid"></div>
+                </div>
+            `;
+
+            // Trigger the visual fetchers
+            fetchTMDBVisuals(data.title, isTV ? 'tv' : 'movie', data.episodes, data.banner);
+            fetchRelated(data.categories, docId);
+        });
+    }
+
+    async function fetchTMDBVisuals(title, type, savedEpisodes, fallbackBanner) {
+        try {
+            const search = await fetch(`https://api.themoviedb.org/3/search/${type}?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}`);
+            const sData = await search.json();
+            
+            if(sData.results.length > 0) {
+                const tmdbId = sData.results[0].id;
+                
+                // 1. Fetch Cast Photos
+                const credits = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/credits?api_key=${TMDB_KEY}`);
+                const cData = await credits.json();
+                document.getElementById('castList').innerHTML = cData.cast.slice(0, 10).map(actor => `
+                    <div class="cast-card">
+                        <img src="${actor.profile_path ? 'https://image.tmdb.org/t/p/w185' + actor.profile_path : 'https://via.placeholder.com/70x70'}">
+                        <div class="cast-name">${actor.name}</div>
+                    </div>
+                `).join('');
+
+                // 2. Fetch Episode Still Images
+                if(type === 'tv' && savedEpisodes) {
+                    const epInfo = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/1?api_key=${TMDB_KEY}`);
+                    const epData = await epInfo.json();
+                    
+                    document.getElementById('episodeList').innerHTML = savedEpisodes.map((ep, index) => {
+                        // Match with TMDB episode visual if possible
+                        const tmdbEp = (epData.episodes && epData.episodes[index]) ? epData.episodes[index] : {};
+                        const epImg = tmdbEp.still_path ? `https://image.tmdb.org/t/p/w300${tmdbEp.still_path}` : fallbackBanner;
+                        
+                        return `
+                            <div class="ep-poster-card" onclick="window.location.href='player.html?link=${encodeURIComponent(ep.link)}'">
+                                <img src="${epImg}">
+                                <i class="fa-solid fa-play play-btn-small"></i>
+                                <div class="ep-overlay">
+                                    <div class="ep-number">EPISODE ${index + 1}</div>
+                                    <div class="ep-title">${ep.title}</div>
+                                </div>
+                            </div>`;
+                    }).join('');
+                }
+            }
+        } catch(e) { 
+            console.error("TMDB Fetch Error:", e);
+            document.getElementById('castList').innerText = "Cast info unavailable.";
+        }
+    }
+
+    function fetchRelated(categories, currentId) {
+        db.collection("movies")
+          .where("categories", "array-contains-any", categories.slice(0, 10)) 
+          .limit(10)
+          .get()
+          .then(snap => {
+              const grid = document.getElementById('relatedGrid');
+              grid.innerHTML = '';
+              snap.forEach(doc => {
+                  if(doc.id !== currentId) {
+                      grid.innerHTML += `<img src="${doc.data().poster}" onclick="window.location.href='serie-view.html?id=${doc.id}'">`;
+                  }
+              });
+          });
+    }
+</script>
+</body>
+</html>

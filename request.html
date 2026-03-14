@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Movie | MovieXtream Pro</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root { --bg: #020617; --accent: #00a8ff; --card: #0f172a; --border: rgba(255, 255, 255, 0.1); }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        
+        .header { padding: 15px 20px; background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+        .header i { font-size: 18px; cursor: pointer; margin-right: 15px; }
+
+        .container { flex: 1; padding: 25px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        
+        .request-card { background: var(--card); width: 100%; max-width: 400px; padding: 30px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; }
+        
+        .icon-circle { width: 70px; height: 70px; background: rgba(0, 168, 255, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; color: var(--accent); font-size: 28px; }
+        
+        h2 { margin: 0 0 10px; font-size: 22px; }
+        p { color: #94a3b8; font-size: 14px; margin-bottom: 25px; }
+
+        .input-group { text-align: left; margin-bottom: 20px; }
+        label { display: block; font-size: 12px; color: var(--accent); margin-bottom: 8px; font-weight: bold; text-transform: uppercase; }
+        input, textarea { width: 100%; background: #1e293b; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: white; outline: none; box-sizing: border-box; }
+        
+        .submit-btn { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--accent); color: white; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .submit-btn:active { transform: scale(0.98); }
+
+        /* Success Message Overlay */
+        #success-ui { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 100; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .success-icon { font-size: 60px; color: #22c55e; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <i class="fa-solid fa-arrow-left" onclick="history.back()"></i>
+        <div style="font-weight: bold;">Request Center</div>
+    </div>
+
+    <div class="container">
+        <div class="request-card">
+            <div class="icon-circle"><i class="fa-solid fa-film"></i></div>
+            <h2>Request Content</h2>
+            <p>If we don't have it, we'll get it. Our team usually uploads requests within 24 hours.</p>
+
+            <div class="input-group">
+                <label>Movie/Series Name</label>
+                <input type="text" id="movie-name" placeholder="Enter title...">
+            </div>
+
+            <div class="input-group">
+                <label>Additional Notes (Optional)</label>
+                <textarea id="notes" rows="3" placeholder="Season 2, Dual Audio, etc..."></textarea>
+            </div>
+
+            <button class="submit-btn" onclick="sendRequest()">Submit Request</button>
+        </div>
+    </div>
+
+    <div id="success-ui">
+        <i class="fa-solid fa-circle-check success-icon"></i>
+        <h2>Request Logged!</h2>
+        <p>Leo has notified the admin. <br>Check back soon!</p>
+        <button class="submit-btn" style="max-width: 200px;" onclick="history.back()">Go Back</button>
+    </div>
+
+<script>
+    // Use the same config as your chat.html
+    const FB_CONFIG = { apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", authDomain: "leoxtream-46cdf.firebaseapp.com", projectId: "leoxtream-46cdf", appId: "1:198227069591:web:a86310e5dc58b845abf7d2" };
+    firebase.initializeApp(FB_CONFIG);
+    const db = firebase.firestore();
+
+    // Auto-fill from Leo's "Request" button
+    window.onload = () => {
+        const params = new URLSearchParams(window.location.search);
+        if(params.has('m')) {
+            document.getElementById('movie-name').value = decodeURIComponent(params.get('m'));
+        }
+    };
+
+    async function sendRequest() {
+        const title = document.getElementById('movie-name').value.trim();
+        const notes = document.getElementById('notes').value.trim();
+        const btn = document.querySelector('.submit-btn');
+
+        if(!title) return alert("Please enter a movie name");
+
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+        btn.disabled = true;
+
+        try {
+            await db.collection("requests").add({
+                movieTitle: title,
+                extraNotes: notes,
+                status: "pending",
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            document.getElementById('success-ui').style.display = 'flex';
+        } catch (error) {
+            alert("Error sending request. Check connection.");
+            btn.innerHTML = 'Submit Request';
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream | Database Library</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #050810; --card: #0f141e; --accent: #00a8ff; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); }
+        .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 12px; background: #1a202c; border: 1px solid #2d3748; border-radius: 8px; color: white; }
+        .movie-item { display: flex; align-items: center; gap: 15px; background: #161b26; padding: 10px; border-radius: 10px; margin-bottom: 10px; cursor: pointer; border: 1px solid transparent; transition: 0.3s; }
+        .movie-item:hover { border-color: var(--accent); background: #1e2533; }
+        .movie-item img { width: 50px; height: 75px; border-radius: 5px; object-fit: cover; }
+        .type-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab { flex: 1; padding: 10px; text-align: center; background: #1a202c; border-radius: 8px; cursor: pointer; font-weight: bold; color: #888; border: 2px solid #2d3748; }
+        .tab.active { border-color: var(--accent); color: white; background: rgba(0, 168, 255, 0.1); }
+        #fullOldDbList { max-height: 80vh; overflow-y: auto; padding-right: 10px; }
+        .nav-btn { background: #1a202c; color: var(--accent); border: 1px solid var(--accent); padding: 10px 20px; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <a href="admin.html" class="nav-btn"><i class="fas fa-arrow-left"></i> BACK TO EDITOR</a>
+    
+    <div class="card">
+        <h3>Browse Old Database</h3>
+        <div class="type-tabs">
+            <div class="tab active" id="tabMovie" onclick="switchTab('movie')">MOVIES</div>
+            <div class="tab" id="tabSeries" onclick="switchTab('tv')">SERIES</div>
+        </div>
+        <div class="search-box">
+            <input type="text" id="dbSearch" placeholder="Search by title..." oninput="filterList()">
+        </div>
+        <div id="fullOldDbList">Loading database...</div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", 
+        authDomain: "leoxtream-46cdf.firebaseapp.com", 
+        projectId: "leoxtream-46cdf", 
+        appId: "1:198227069591:web:a86310e5dc58b845abf7d2",
+        databaseURL: "https://fnh-fast-vip-default-rtdb.firebaseio.com"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const rtdb = firebase.database();
+    let currentData = [];
+    let searchType = 'movie';
+
+    function switchTab(t) {
+        searchType = t;
+        document.getElementById('tabMovie').classList.toggle('active', t === 'movie');
+        document.getElementById('tabSeries').classList.toggle('active', t === 'tv');
+        loadData();
+    }
+
+    function loadData() {
+        const path = searchType === 'movie' ? 'Movies' : 'Series';
+        const listDiv = document.getElementById('fullOldDbList');
+        listDiv.innerHTML = 'Loading...';
+        
+        rtdb.ref(path).on('value', snap => {
+            currentData = [];
+            listDiv.innerHTML = '';
+            snap.forEach(child => {
+                const data = child.val();
+                data.fbKey = child.key;
+                currentData.push(data);
+                renderItem(data, listDiv);
+            });
+        });
+    }
+
+    function renderItem(data, container) {
+        const title = data.Title || data.title || "No Title";
+        const poster = data.Poster || data.poster || "";
+        const genre = data.Genre || data.category || data.genre || "No Genre";
+        const div = document.createElement('div');
+        div.className = 'movie-item';
+        div.innerHTML = `<img src="${poster}"><div><b>${title}</b><br><small style="color:var(--accent)">${genre}</small></div>`;
+        
+        div.onclick = () => {
+            // We force the data structure to match exactly what your admin panel's fillFromOldDb() expects
+            const exportData = {
+                ...data,
+                type: searchType === 'movie' ? 'Movie' : 'Series',
+                docId: data.fbKey // This maps the Firebase key to the admin's editId field
+            };
+            
+            // This triggers the 'storage' event in the Admin Panel tab
+            localStorage.setItem('editTarget', JSON.stringify(exportData));
+            
+            // Small alert to confirm selection before jumping back
+            alert("Data sent to Admin! Returning now...");
+            window.location.href = 'admin.html';
+        };
+        container.appendChild(div);
+    }
+
+    function filterList() {
+        const query = document.getElementById('dbSearch').value.toLowerCase();
+        const listDiv = document.getElementById('fullOldDbList');
+        listDiv.innerHTML = '';
+        currentData.filter(d => (d.Title || d.title || "").toLowerCase().includes(query))
+                   .forEach(d => renderItem(d, listDiv));
+    }
+
+    loadData();
+</script>
+</body>
+</html>

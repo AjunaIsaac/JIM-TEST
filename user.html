@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream | User Management</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #050810; --card: #0f141e; --accent: #00a8ff; --vj-green: #22c55e; --danger: #e74c3c; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+        input { width: 100%; padding: 12px; background: #1a202c; border: 1px solid #2d3748; border-radius: 8px; color: white; font-size: 14px; box-sizing: border-box; margin-bottom: 20px; }
+        .nav-btn { background: #1a202c; color: var(--accent); border: 1px solid var(--accent); margin-bottom: 20px; width: auto; display: inline-block; padding: 10px 20px; cursor: pointer; text-decoration: none; border-radius: 8px; font-weight: bold; }
+        .user-card { background: #161b26; padding: 20px; border-radius: 12px; margin-bottom: 15px; border-left: 5px solid var(--accent); display: flex; justify-content: space-between; align-items: center; }
+        .user-info b { color: var(--accent); font-size: 16px; }
+        .user-info p { margin: 5px 0; font-size: 14px; color: #bbb; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; margin-left: 10px; }
+        .status-premium { background: rgba(241, 196, 15, 0.2); color: #f1c40f; }
+        .status-free { background: rgba(255, 255, 255, 0.1); color: #888; }
+        .action-btns { display: flex; gap: 10px; }
+        .btn { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .btn-prem { background: var(--vj-green); color: white; }
+        .btn-del { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1 style="color: var(--accent);">User Management</h1>
+        <a href="admin.html" class="nav-btn"><i class="fas fa-arrow-left"></i> BACK TO PANEL</a>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-search"></i> Find Registered Users</h3>
+        <p style="color: #888; font-size: 13px; margin-bottom: 10px;">Managing users from the <b>usernames</b> collection.</p>
+        <input type="text" id="userSearchInput" placeholder="Search by username..." onkeyup="filterUsers()">
+        
+        <div id="statsBar" style="display: flex; gap: 20px; margin-bottom: 20px; font-size: 14px; border-top: 1px solid #2d3748; padding-top: 15px;">
+            <span>Total Users: <b id="totalCount">0</b></span>
+            <span>Premium: <b id="premiumCount" style="color: #f1c40f;">0</b></span>
+        </div>
+
+        <div id="userContainer" style="max-height: 600px; overflow-y: auto; padding-right: 5px;">
+            <div id="userLoading" style="text-align: center; padding: 20px; color: var(--accent);">
+                <i class="fas fa-spinner fa-spin"></i> Fetching users from database...
+            </div>
+            <div id="userList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", 
+        authDomain: "leoxtream-46cdf.firebaseapp.com", 
+        projectId: "leoxtream-46cdf", 
+        appId: "1:198227069591:web:a86310e5dc58b845abf7d2"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    function loadUsers() {
+        // Updated to use your actual collection name: 'usernames'
+        db.collection("usernames").onSnapshot(snap => {
+            const list = document.getElementById('userList');
+            const loading = document.getElementById('userLoading');
+            const totalEl = document.getElementById('totalCount');
+            const premEl = document.getElementById('premiumCount');
+            
+            list.innerHTML = '';
+            loading.style.display = 'none';
+
+            let premiumCount = 0;
+
+            if (snap.empty) {
+                list.innerHTML = '<div style="text-align:center; color:#888;">No users found in "usernames" collection.</div>';
+                totalEl.innerText = "0";
+                premEl.innerText = "0";
+                return;
+            }
+
+            snap.forEach(doc => {
+                const u = doc.data();
+                const id = doc.id;
+
+                if (u.isPremium === true) premiumCount++;
+
+                const card = document.createElement('div');
+                card.className = 'user-card';
+                // Updated to use the 'username' field from your screenshot
+                card.setAttribute('data-search', `${u.username || ''}`.toLowerCase());
+                
+                card.innerHTML = `
+                    <div class="user-info">
+                        <b>${u.username || 'No Username'}</b>
+                        <span class="status-badge ${u.isPremium ? 'status-premium' : 'status-free'}">
+                            ${u.isPremium ? 'Premium' : 'Free'}
+                        </span>
+                        <p><i class="fas fa-fingerprint"></i> ID: ${id}</p>
+                    </div>
+                    <div class="action-btns">
+                        <button class="btn btn-prem" onclick="toggleSubscription('${id}', ${u.isPremium || false})">
+                            ${u.isPremium ? 'REVOKE PREMIUM' : 'GIVE PREMIUM'}
+                        </button>
+                        <button class="btn btn-del" onclick="removeUser('${id}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+
+            totalEl.innerText = snap.size;
+            premEl.innerText = premiumCount;
+        }, error => {
+            console.error("Firebase Error:", error);
+            document.getElementById('userList').innerHTML = `<div style="color:red;">Error: ${error.message}</div>`;
+        });
+    }
+
+    async function toggleSubscription(id, currentStatus) {
+        try {
+            if (confirm(currentStatus ? "Make this user FREE?" : "Make this user PREMIUM?")) {
+                await db.collection("usernames").doc(id).update({
+                    isPremium: !currentStatus
+                });
+            }
+        } catch (error) {
+            alert("Error: " + error.message);
+        }
+    }
+
+    async function removeUser(id) {
+        if (confirm("Delete this user permanently? This cannot be undone.")) {
+            try {
+                await db.collection("usernames").doc(id).delete();
+            } catch (error) {
+                alert("Error: " + error.message);
+            }
+        }
+    }
+
+    function filterUsers() {
+        const query = document.getElementById('userSearchInput').value.toLowerCase();
+        const cards = document.querySelectorAll('.user-card');
+        cards.forEach(card => {
+            const name = card.getAttribute('data-search');
+            card.style.display = name.includes(query) ? 'flex' : 'none';
+        });
+    }
+
+    loadUsers();
+</script>
+</body>
+</html>

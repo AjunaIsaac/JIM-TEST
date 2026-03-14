@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeoXtream | Coming Soon</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #020617;
+            --accent: #00a8ff;
+            --glass: rgba(15, 23, 42, 0.7);
+            --border: rgba(0, 168, 255, 0.2);
+            --card-bg: rgba(30, 41, 59, 0.5);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            background: var(--bg);
+            margin: 0;
+            padding: 0;
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Status Bar / Navbar */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.3s ease, backdrop-filter 0.3s ease;
+            background: transparent;
+        }
+
+        header.scrolled {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Hero / Title Section */
+        .page-intro {
+            padding: 120px 20px 40px;
+            text-align: center;
+        }
+
+        .page-intro h1 {
+            font-size: 2.5rem;
+            margin: 0;
+            background: linear-gradient(to right, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Series Grid */
+        .series-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Glass Series Card */
+        .series-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .series-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .card-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-content {
+            padding: 20px;
+        }
+
+        .vj-tag {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .series-title {
+            font-size: 1.4rem;
+            margin: 0 0 10px 0;
+        }
+
+        .series-overview {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+            margin-bottom: 15px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .episode-range {
+            font-size: 0.85rem;
+            background: rgba(0, 168, 255, 0.1);
+            padding: 5px 10px;
+            border-radius: 8px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        /* Actions */
+        .card-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid var(--border);
+            padding-top: 15px;
+        }
+
+        .btn-play {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon-group {
+            display: flex;
+            gap: 15px;
+            font-size: 1.2rem;
+        }
+
+        .icon-group i {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .icon-group i:hover {
+            color: var(--accent);
+        }
+
+        .notify-btn.active {
+            color: #22c55e;
+            filter: drop-shadow(0 0 5px rgba(34, 197, 94, 0.5));
+        }
+
+        /* Empty State */
+        .loader {
+            text-align: center;
+            padding: 50px;
+            color: var(--text-dim);
+        }
+    </style>
+</head>
+    <body>
+
+    <header id="navbar">
+        <div class="nav-title">
+            <i class="fas fa-bell"></i> Coming Soon
+        </div>
+        <div class="nav-actions">
+            <i class="fas fa-search" style="cursor:pointer;"></i>
+        </div>
+    </header>
+
+    <div class="page-intro">
+        <h1>Coming Soon</h1>
+        <p style="color: var(--text-dim);">Stay tuned for the latest series arriving on LeoXtream</p>
+    </div>
+
+    <div class="series-container" id="upcomingGrid">
+        <div class="loader">Fetching upcoming series...</div>
+    </div>
+
+    <script>
+        // --- Firebase Configuration (Update with your actual config) ---
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // --- UI Logic: Status Bar Scroll Effect ---
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
+        });
+
+        // --- Fetch Data from Admin Collection ---
+        async function loadUpcomingSeries() {
+            const grid = document.getElementById('upcomingGrid');
+            
+            try {
+                // Assuming "upcoming_series" is the collection managed by admin.html
+                const snapshot = await db.collection('upcoming_series').orderBy('createdAt', 'desc').get();
+                
+                if (snapshot.empty) {
+                    grid.innerHTML = '<div class="loader">No upcoming series scheduled yet.</div>';
+                    return;
+                }
+
+                grid.innerHTML = ''; // Clear loader
+                
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const card = createSeriesCard(doc.id, data);
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                console.error("Error fetching series:", error);
+                grid.innerHTML = '<div class="loader">Error loading series. Please try again later.</div>';
+            }
+        }
+
+        function createSeriesCard(id, data) {
+            const div = document.createElement('div');
+            div.className = 'series-card';
+            
+            // Build card HTML structure
+            div.innerHTML = `
+                <img src="${data.poster || 'https://via.placeholder.com/300x200'}" class="card-img" alt="${data.title}">
+                <div class="card-content">
+                    <span class="vj-tag">VJ: ${data.vjName || 'Unknown'}</span>
+                    <h2 class="series-title">${data.title}</h2>
+                    <p class="series-overview">${data.overview || 'No description available.'}</p>
+                    <div class="episode-range">
+                        <i class="fas fa-layer-group"></i> Episodes: ${data.epFrom || 1} - ${data.epTo || '?'}
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn-play" onclick="alert('Coming soon!')">
+                            <i class="fas fa-play"></i> Watch Trailer
+                        </button>
+                        <div class="icon-group">
+                            <i class="fas fa-download" title="Download"></i>
+                            <i class="fas fa-bell notify-btn" id="notify-${id}" onclick="toggleNotification('${id}', '${data.title}')" title="Notify Me"></i>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        // --- Notification Subscription Logic ---
+        async function toggleNotification(seriesId, title) {
+            const user = auth.currentUser;
+            if (!user) {
+                alert("Please log in to set notifications.");
+                return;
+            }
+
+            const btn = document.getElementById(`notify-${seriesId}`);
+            const userRef = db.collection('users').doc(user.uid).collection('subscriptions').doc(seriesId);
+
+            try {
+                const doc = await userRef.get();
+                if (doc.exists) {
+                    // Unsubscribe
+                    await userRef.delete();
+                    btn.classList.remove('active');
+                    alert(`Notification off for ${title}`);
+                } else {
+                    // Subscribe
+                    await userRef.set({
+                        seriesId: seriesId,
+                        title: title,
+                        subscribedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    btn.classList.add('active');
+                    alert(`We will notify you when ${title} is available!`);
+                }
+            } catch (error) {
+                console.error("Subscription error:", error);
+            }
+        }
+
+        // Initialize
+        loadUpcomingSeries();
+    </script>
+</body>
+</html>
+

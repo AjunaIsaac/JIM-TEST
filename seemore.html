@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore | Movie Xtream</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: #020617; color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+        .top-bar { margin-top: 30px; margin-bottom: 20px; }
+        .search-container { background: #1e293b; padding: 12px; border-radius: 12px; display: flex; align-items: center; border: 1px solid rgba(255,255,255,0.1); }
+        .search-container input { background: transparent; border: none; color: white; width: 100%; outline: none; margin-left: 10px; font-size: 14px; }
+        
+        /* Movie Card Sizes Fixed at 100x140 */
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; justify-items: center; }
+        .card { position: relative; width: 100px; }
+        .card img { width: 100px; height: 140px; border-radius: 12px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1); }
+        
+        .card-title { font-size: 11px; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; text-align: center; width: 100px; }
+        .vj-badge { position: absolute; top: 6px; right: 6px; background: rgba(34, 197, 94, 0.25); backdrop-filter: blur(8px); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80; font-size: 8px; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="search-container">
+            <i class="fa-solid fa-search" style="color: #94a3b8;"></i>
+            <input type="text" id="searchInput" placeholder="Search movies..." oninput="filterLocal(this.value)">
+        </div>
+    </div>
+    <div id="grid" class="grid"></div>
+<script>
+    const firebaseConfig = { apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", authDomain: "leoxtream-46cdf.firebaseapp.com", projectId: "leoxtream-46cdf", appId: "1:198227069591:web:a86310e5dc58b845abf7d2" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const cat = new URLSearchParams(window.location.search).get('cat');
+    let localData = [];
+
+    // Logic updated to filter by any category name passed in the URL
+    let q = db.collection("movies");
+    if(cat && cat !== 'all') {
+        q = q.where("categories", "array-contains", cat);
+    }
+    
+    q.orderBy("timestamp", "desc").get().then(snap => {
+        localData = snap.docs;
+        render(localData);
+    }).catch(err => {
+        // Fallback for missing indexes or empty categories
+        db.collection("movies").orderBy("timestamp", "desc").get().then(snap => {
+            localData = cat === 'all' ? snap.docs : snap.docs.filter(d => d.data().categories?.includes(cat));
+            render(localData);
+        });
+    });
+
+    function render(list) {
+        document.getElementById('grid').innerHTML = list.map(doc => {
+            const m = doc.data();
+            return `<div class="card" onclick="location.href='details.html?id=${doc.id}'">
+                        <img src="${m.poster}">
+                        <div class="vj-badge">${m.vj}</div>
+                        <div class="card-title">${m.title}</div>
+                    </div>`;
+        }).join('');
+    }
+
+    function filterLocal(val) {
+        render(localData.filter(d => d.data().title.toLowerCase().includes(val.toLowerCase())));
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Language | Movie Xtream</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #020617; --accent: #00a8ff; --glass: rgba(15, 23, 42, 0.6); --border: rgba(255,255,255,0.1); }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 25px; }
+        .nav-header { display: flex; align-items: center; gap: 15px; margin-bottom: 30px; cursor: pointer; }
+        .lang-card { 
+            background: var(--glass); border: 1px solid var(--border); 
+            border-radius: 15px; padding: 20px; margin-bottom: 12px; 
+            display: flex; justify-content: space-between; align-items: center;
+            transition: 0.3s;
+        }
+        .lang-card.active { border-color: var(--accent); background: rgba(0, 168, 255, 0.1); }
+        .lang-info div { font-weight: bold; font-size: 16px; }
+        .lang-info span { font-size: 12px; color: #94a3b8; }
+        .check-mark { color: var(--accent); display: none; }
+        .lang-card.active .check-mark { display: block; }
+    </style>
+</head>
+<body>
+    <div class="nav-header" onclick="history.back()">
+        <i class="fa-solid fa-arrow-left" style="color: var(--accent); font-size: 20px;"></i>
+        <span style="font-weight: bold; font-size: 18px;">App Language</span>
+    </div>
+
+    <div id="langList">
+        <div class="lang-card" onclick="setLang('en')">
+            <div class="lang-info"><div>English</div><span>Default Language</span></div>
+            <i class="fa-solid fa-circle-check check-mark"></i>
+        </div>
+        <div class="lang-card" onclick="setLang('lg')">
+            <div class="lang-info"><div>Luganda</div><span>Olulimi lw'eggwanga</span></div>
+            <i class="fa-solid fa-circle-check check-mark"></i>
+        </div>
+        <div class="lang-card" onclick="setLang('sw')">
+            <div class="lang-info"><div>Swahili</div><span>Lugha ya Afrika</span></div>
+            <i class="fa-solid fa-circle-check check-mark"></i>
+        </div>
+        <div class="lang-card" onclick="setLang('fr')">
+            <div class="lang-info"><div>French</div><span>Français</span></div>
+            <i class="fa-solid fa-circle-check check-mark"></i>
+        </div>
+    </div>
+
+    <script>
+        function setLang(lang) {
+            localStorage.setItem('lang', lang);
+            updateUI();
+            setTimeout(() => history.back(), 300);
+        }
+
+        function updateUI() {
+            const current = localStorage.getItem('lang') || 'en';
+            document.querySelectorAll('.lang-card').forEach((card, idx) => {
+                const codes = ['en', 'lg', 'sw', 'fr'];
+                card.classList.toggle('active', codes[idx] === current);
+            });
+        }
+        updateUI();
+    </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Downloads</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #0f172a; --accent: #00a8ff; --border: rgba(0, 168, 255, 0.3); }
+        body { background: var(--bg); color: white; font-family: sans-serif; margin: 0; padding: 20px; }
+        .header { font-size: 24px; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .dl-card { background: rgba(30, 41, 59, 0.6); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+        .dl-info { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .dl-title { font-weight: 700; font-size: 16px; }
+        .dl-status { font-size: 12px; color: var(--accent); text-transform: uppercase; }
+        .progress-bar-bg { width: 100%; height: 6px; background: #334155; border-radius: 3px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <i class="fa-solid fa-download"></i> My Downloads
+    </div>
+    <div id="dl-list">
+        <div style="text-align:center; margin-top:50px; color:#94a3b8;">Loading your downloads...</div>
+    </div>
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyBW6mwoDVbGn0cX7ySV49648jSrLZ_vyEQ", authDomain: "leoxtream-46cdf.firebaseapp.com", projectId: "leoxtream-46cdf", appId: "1:198227069591:web:a86310e5dc58b845abf7d2" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const listEl = document.getElementById('dl-list');
+
+        // Listen to the collection
+        db.collection("downloads")
+            .orderBy("timestamp", "desc")
+            .onSnapshot(snapshot => {
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<div style="text-align:center; color:#94a3b8;">No active downloads</div>';
+                    return;
+                }
+                
+                listEl.innerHTML = '';
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const card = document.createElement('div');
+                    card.className = 'dl-card';
+                    card.innerHTML = `
+                        <div class="dl-info">
+                            <span class="dl-title">${data.title}</span>
+                            <span class="dl-status">${data.status} ${data.progress}%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: ${data.progress}%"></div>
+                        </div>
+                    `;
+                    listEl.appendChild(card);
+                });
+            });
+        function goBack() { window.history.back(); }
+    </script>
+</body>
+</html>

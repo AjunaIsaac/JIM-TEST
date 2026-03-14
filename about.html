@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About | Movie Xtream</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #020617; --accent: #00a8ff; --glass: rgba(15, 23, 42, 0.7); --border: rgba(255,255,255,0.1); --whatsapp: #25D366; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 25px; line-height: 1.6; }
+        .back-nav { margin-bottom: 30px; margin-top: 20px; font-size: 20px; color: var(--accent); }
+        .legal-card { background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 20px; backdrop-filter: blur(10px); }
+        h2 { color: var(--accent); font-size: 18px; margin-top: 0; display: flex; align-items: center; gap: 10px; }
+        p { font-size: 14px; color: #cbd5e1; margin-bottom: 15px; }
+        
+        .contact-group { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .wa-btn { background: rgba(37, 211, 102, 0.1); border: 1px solid rgba(37, 211, 102, 0.3); color: var(--whatsapp); padding: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: bold; font-size: 14px; transition: 0.3s; }
+        .wa-btn:active { transform: scale(0.95); background: rgba(37, 211, 102, 0.2); }
+
+        .brand { font-size: 24px; font-weight: 900; color: white; text-align: center; margin-bottom: 5px; text-transform: uppercase; }
+        .brand span { color: var(--accent); }
+        .version-info { text-align: center; margin-top: 40px; opacity: 0.5; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <div class="back-nav" onclick="history.back()"><i class="fa-solid fa-arrow-left"></i></div>
+    
+    <div class="brand">MOVIE <span>XTREAM</span></div>
+    <p style="text-align: center; font-size: 12px; margin-bottom: 30px; color: #64748b;">Premium Entertainment Support</p>
+
+    <div class="legal-card" style="border-color: rgba(37, 211, 102, 0.2);">
+        <h2 style="color: var(--whatsapp);"><i class="fa-brands fa-whatsapp"></i> Request & Support</h2>
+        <p>Need help or want to request a movie? Click a number below to chat with us:</p>
+        <div class="contact-group">
+            <a href="https://wa.me/256743315877?text=Hello%20Movie%20Xtream%2C%20I%20would%20like%20to%20request%20a%20movie%2Fseries%3A%20" class="wa-btn" target="_blank">
+                <i class="fa-brands fa-whatsapp"></i> +256 743 315 877
+            </a>
+            <a href="https://wa.me/256703175046?text=Hello%20Movie%20Xtream%2C%20I%20would%20like%20to%20request%20a%20movie%2Fseries%3A%20" class="wa-btn" target="_blank">
+                <i class="fa-brands fa-whatsapp"></i> +256 703 175 046
+            </a>
+        </div>
+    </div>
+
+    <div class="legal-card">
+        <h2><i class="fa-solid fa-shield-check"></i> Terms of Service</h2>
+        <p>By using Movie Xtream, you agree to personal use only. Unauthorized distribution of content is strictly monitored.</p>
+    </div>
+
+    <div class="legal-card">
+        <h2><i class="fa-solid fa-user-lock"></i> Privacy Policy</h2>
+        <p>Your watch history and account details are encrypted locally. We do not sell user data to third parties.</p>
+    </div>
+
+    <div class="version-info">
+        Designed for Excellence<br>
+        Version 3.2.0-XTREAM © 2026
+    </div>
+</body>
+</html>
